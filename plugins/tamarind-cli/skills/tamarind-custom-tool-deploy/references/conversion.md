@@ -54,6 +54,7 @@ If the code expects its input at a fixed path, put it there - `/app` and `/app/i
 ## Bake dependencies and weights
 
 ```dockerfile
+# Code that imports torch: the PyTorch base and its ENV and RUN lines instead (below).
 FROM python:3.12-slim
 WORKDIR /app
 COPY requirements.txt .
@@ -64,7 +65,18 @@ RUN chmod +x run.sh
 CMD ["bash", "run.sh"]
 ```
 
-Pin dependencies where practical. A CUDA tool needs a CUDA-compatible base image; setting `gpuType` alone does not add drivers or libraries.
+Pin dependencies where practical.
+
+Base image: code that needs PyTorch starts from `pytorch/pytorch:2.14.1-cuda12.6-cudnn9-runtime` and the `ENV` and `RUN echo` lines below (torch and CUDA come with it: never `pip install torch` again). A repository that pins another torch takes that version's `-runtime` tag (`pytorch/pytorch:2.2.0-cuda12.1-cudnn8-runtime` for `torch==2.2.0`) with the same lines. Anything else stays on `python:3.12-slim`: for a small tool the big base is slower (about a minute to download it, against seconds).
+
+```dockerfile
+FROM pytorch/pytorch:2.14.1-cuda12.6-cudnn9-runtime
+# Its system Python refuses pip without the first. The second holds every later pip install to the
+# image's torch: a pin on another torch fails the build instead of downloading torch again.
+ENV PIP_BREAK_SYSTEM_PACKAGES=1 PIP_CONSTRAINT=/opt/torch.txt
+RUN echo "torch==$PYTORCH_VERSION" > /opt/torch.txt && \
+    pip install --no-cache-dir <your stack, pinned; not torch>
+```
 
 Start with resources justified by a representative run. CPU-only tools should use `gpuType: "None"`; unnecessary GPUs increase scheduling latency and cost.
 
