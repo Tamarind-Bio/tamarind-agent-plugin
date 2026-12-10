@@ -42,7 +42,7 @@ tamarind --json cancel --batch BATCH_NAME
 
 Cancel is scope-sensitive: a batch or pipeline is cancelled with `--batch`, a single job by positional name. If the named job is not found, do not cancel a similarly named one; surface the mismatch and ask.
 
-Delete permanently removes a job and, for a batch, its subjobs. It is irreversible with no restore:
+Delete takes a job and, for a batch, its subjobs off every job list. It can't be restored, though its output files and molecules are kept:
 
 ```bash
 tamarind --json delete JOB_NAME

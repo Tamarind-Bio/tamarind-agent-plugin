@@ -31,7 +31,7 @@ For structures, inspect local/global/interface confidence separately when presen
 Both operations are consequential. Resolve the exact durable target with `getJobs` first.
 
 - Use `cancelJob` for one active job and `cancelBatch` for a batch or pipeline. Cancellation preserves rows and outputs.
-- Use `deleteJob` only after explicit confirmation that the exact named job or batch should be permanently removed.
+- Use `deleteJob` only after explicit confirmation that the exact named job or batch should be deleted. It can't be restored; its output files and molecules are kept.
 - Use `deleteFile` only after confirming the exact file or folder. Folder deletion is bulk deletion.
 
 Never substitute a similarly named target, expand a wildcard, or delete active work unless the user explicitly includes it.
