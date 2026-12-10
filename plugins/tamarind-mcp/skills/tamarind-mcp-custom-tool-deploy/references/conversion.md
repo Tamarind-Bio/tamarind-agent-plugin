@@ -84,6 +84,7 @@ Notes that matter:
 The build has network; the runtime does not. Everything the tool needs must be in the image.
 
 ```dockerfile
+# Code that imports torch: the PyTorch base and its ENV and RUN lines instead (Resources, below).
 FROM python:3.12-slim
 WORKDIR /app
 COPY requirements.txt .
@@ -105,8 +106,21 @@ break a tool that has not changed.
 
 - `gpuType: "None"` unless the code actually requires CUDA. A GPU request makes jobs slower to
   schedule and more expensive.
-- If it does need CUDA, the base image must carry a matching runtime. A `python:3.12-slim` base with
-  `gpuType: "A100"` fails at the first CUDA call, not at build.
+- Base image: code that needs PyTorch starts from `pytorch/pytorch:2.14.1-cuda12.6-cudnn9-runtime`
+  and the `ENV` and `RUN echo` lines below (torch and CUDA come with it: never `pip install torch`
+  again). A repository that pins another torch takes that version's `-runtime` tag
+  (`pytorch/pytorch:2.2.0-cuda12.1-cudnn8-runtime` for `torch==2.2.0`) with the same lines.
+  Anything else stays on `python:3.12-slim`: for a small tool the big base is slower (about a
+  minute to download it, against seconds).
+
+  ```dockerfile
+  FROM pytorch/pytorch:2.14.1-cuda12.6-cudnn9-runtime
+  # Its system Python refuses pip without the first. The second holds every later pip install to the
+  # image's torch: a pin on another torch fails the build instead of downloading torch again.
+  ENV PIP_BREAK_SYSTEM_PACKAGES=1 PIP_CONSTRAINT=/opt/torch.txt
+  RUN echo "torch==$PYTORCH_VERSION" > /opt/torch.txt && \
+      pip install --no-cache-dir <your stack, pinned; not torch>
+  ```
 - `memory` and `cpu` should reflect a measured run when you have one. Start modest; a job that dies
   on memory is easier to diagnose than an over-provisioned tool nobody notices.
 - Set `estTime` from a real run once you have one.
@@ -147,8 +161,8 @@ python /app/embed.py --fasta "$FASTA_FILE" --layer "${LAYER:-33}" --out /app/out
 }
 ```
 
-The `Dockerfile` installs `requirements.txt`, downloads the ESM checkpoint into the image, copies
-the repository, and ends with `CMD ["bash", "run.sh"]`.
+The `Dockerfile` installs `requirements.txt` (no torch) on the PyTorch base, downloads the ESM
+checkpoint into the image, copies the repository, and ends with `CMD ["bash", "run.sh"]`.
 
 ## Before you build
 
