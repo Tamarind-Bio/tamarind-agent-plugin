@@ -121,6 +121,9 @@ break a tool that has not changed.
   RUN echo "torch==$PYTORCH_VERSION" > /opt/torch.txt && \
       pip install --no-cache-dir <your stack, pinned; not torch>
   ```
+- Compile from source with every CPU: `make -j$(nproc)` or `cmake --build . --parallel $(nproc)`, never
+  a fixed `-j4` (`MAKEFLAGS=-j$(nproc)` in `ENV` does not expand; use the command forms). The build
+  machine has dozens of CPUs; `-j4` made one GROMACS build about 7 minutes slower.
 - `memory` and `cpu` should reflect a measured run when you have one. Start modest; a job that dies
   on memory is easier to diagnose than an over-provisioned tool nobody notices.
 - Set `estTime` from a real run once you have one.
